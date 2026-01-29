@@ -23,7 +23,7 @@ class Book(BaseModel):
     year: int
 
 #IN-MEMORY DATABASE
-books_db: List[Book] = []
+books_db = []
 
 # ENSURE COVER FOLDER 
 if not os.path.exists("covers"):
@@ -35,7 +35,11 @@ if not os.path.exists("covers"):
 @app.get("/books", response_model=List[Book])
 def get_books(author: Optional[str] = None):
     if author:
-        return [b for b in books_db if b.author.lower() == author.lower()]
+        filtered_books = []
+        for book in books_db:
+            if book.author.lower() == author.lower():
+                filtered_books.append(book)
+        return filtered_books
     return books_db
 
 
@@ -62,9 +66,11 @@ def create_book(book: Book):
 # UPDATE book
 @app.put("/books/{book_id}")
 def update_book(book_id: int, updated_book: Book):
-    for i, book in enumerate(books_db):
+    for book in books_db:
         if book.id == book_id:
-            books_db[i] = updated_book
+            book.title = updated_book.title
+            book.author = updated_book.author
+            book.year = updated_book.year
             return {"message": "Book updated successfully"}
 
     raise HTTPException(status_code=404, detail="Book not found")
@@ -73,8 +79,8 @@ def update_book(book_id: int, updated_book: Book):
 # DELETE book (admin only)
 @app.delete("/books/{book_id}")
 def delete_book(book_id: int, auth: bool = Depends(authenticate)):
-    for i, book in enumerate(books_db):
-        if book.id == book_id:
+    for i in range(len(books_db)):
+        if books_db[i].id == book_id:
             books_db.pop(i)
             return {"message": "Book deleted successfully"}
 
